@@ -29,6 +29,51 @@ describe JellyfinPublisher do
       )
       expect(path).to eq('/mnt/media/music/The Beatles/Help!/Yesterday (Remastered 2009) [NrgmdOz227I].mp3')
     end
+
+    it 'uses Lidarr-style Artist/Album (Year)/NN - Title.mp3 when tagged' do
+      ENV['JELLYFIN_MUSIC_ROOT'] = '/mnt/media/music'
+      path = JellyfinPublisher.remote_path(
+        'youtube_id' => 'NrgmdOz227I',
+        'title' => 'Yesterday',
+        'artist' => 'The Beatles',
+        'album' => 'Help!',
+        'year' => 1965,
+        'track' => 13
+      )
+      expect(path).to eq('/mnt/media/music/The Beatles/Help! (1965)/13 - Yesterday.mp3')
+    end
+
+    it 'pads single-digit track numbers' do
+      ENV['JELLYFIN_MUSIC_ROOT'] = '/mnt/media/music'
+      path = JellyfinPublisher.remote_path(
+        'title' => 'Help!',
+        'artist' => 'The Beatles',
+        'album' => 'Help!',
+        'year' => '1965',
+        'track' => '1'
+      )
+      expect(path).to eq('/mnt/media/music/The Beatles/Help! (1965)/01 - Help!.mp3')
+    end
+
+    it 'keeps the YouTube filename when only year or only track is present' do
+      ENV['JELLYFIN_MUSIC_ROOT'] = '/mnt/media/music'
+      year_only = JellyfinPublisher.remote_path(
+        'youtube_id' => 'NrgmdOz227I',
+        'title' => 'Yesterday',
+        'artist' => 'The Beatles',
+        'album' => 'Help!',
+        'year' => 1965
+      )
+      track_only = JellyfinPublisher.remote_path(
+        'youtube_id' => 'NrgmdOz227I',
+        'title' => 'Yesterday',
+        'artist' => 'The Beatles',
+        'album' => 'Help!',
+        'track' => 13
+      )
+      expect(year_only).to eq('/mnt/media/music/The Beatles/Help!/Yesterday [NrgmdOz227I].mp3')
+      expect(track_only).to eq('/mnt/media/music/The Beatles/Help!/Yesterday [NrgmdOz227I].mp3')
+    end
   end
 
   describe '.publish' do

@@ -30,8 +30,16 @@ class JellyfinPublisher
     album = sanitize(track['album'] || 'Unknown Album')
     title = sanitize(track['title'] || track['fulltitle'] || track['youtube_id'])
     id = track['youtube_id'] || track['id']
-    filename = "#{title} [#{id}].mp3"
-    File.join(music_root, artist, album, filename)
+    year = tagged_year(track)
+    number = tagged_track(track)
+
+    if year && number
+      filename = format('%02d - %s.mp3', number, title)
+      File.join(music_root, artist, "#{album} (#{year})", filename)
+    else
+      filename = "#{title} [#{id}].mp3"
+      File.join(music_root, artist, album, filename)
+    end
   end
 
   # Moves leftover files out of a bucket folder (historically YouTube/) into
@@ -61,6 +69,20 @@ class JellyfinPublisher
     name = value.to_s.strip
     name = 'Unknown' if name.empty?
     name.gsub(/[\/\\:\0]/, '-').gsub(/['"]/, '').gsub(/\s+/, ' ').strip
+  end
+
+  def self.tagged_year(track)
+    year = Integer(track['year'])
+    year if year.between?(1000, 9999)
+  rescue ArgumentError, TypeError
+    nil
+  end
+
+  def self.tagged_track(track)
+    number = Integer(track['track'])
+    number if number > 0
+  rescue ArgumentError, TypeError
+    nil
   end
 
   def self.mkdir_remote(dir)

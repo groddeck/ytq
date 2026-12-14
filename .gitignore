@@ -10,3 +10,5 @@ vendor/bundle
 .bundle
 bin/service-env.sh
 .env.bak*
+__pycache__/
+*.pyc

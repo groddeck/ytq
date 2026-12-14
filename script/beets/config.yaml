@@ -1,0 +1,14 @@
+# Dedicated beets config for ytq (used by script/beets_tag.py). Tags files in
+# place; no library DB, no prompts. The musicbrainz plugin must be listed or
+# metadata_plugins.candidates returns nothing.
+plugins: [musicbrainz]
+musicbrainz:
+  ratelimit: 1
+  ratelimit_interval: 1.0
+match:
+  strong_rec_thresh: 0.1
+ui:
+  color: no
+import:
+  quiet: yes
+  timid: no
