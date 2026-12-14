@@ -1,0 +1,10 @@
+#!/bin/bash
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+# shellcheck disable=SC1091
+source "$ROOT/bin/service-env.sh"
+cd "$ROOT"
+export QUEUE="${QUEUE:-extract}"
+export TERM_CHILD="${TERM_CHILD:-1}"
+export COUNT="${COUNT:-1}"
+exec bundle exec rake resque:work

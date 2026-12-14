@@ -1,171 +1,414 @@
 <!DOCTYPE html>
 <html lang="en">
   <head>
+    <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Music Queue</title>
-    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css" integrity="sha384-BVYiiSIFeK1dGmJRAkycuHAHRg32OmUcww7on3RYdg4Va+PmSTsz/K68vbdEjh4u" crossorigin="anonymous">
+    <title>YouTube Search</title>
     <style>
-      img.loading {
-          left: 0px;
-          top: 0px;
-          width: 100%;
-          height: 100%;
-          z-index: 100;
+      :root {
+        color-scheme: light;
+        --bg: #f6f5f2;
+        --card: #ffffff;
+        --ink: #1b1b1b;
+        --muted: #5c5c5c;
+        --line: #d9d6cf;
+        --accent: #1f4e79;
+        --accent-ink: #ffffff;
       }
-      div {
-        margin: 5px;
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+        background: var(--bg);
+        color: var(--ink);
       }
-      div.title {
-        width: 200px;
-        white-space: nowrap;
+      .page {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 32px 20px 64px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 300px;
+        gap: 28px;
+        align-items: start;
+      }
+      h1, h2 {
+        font-weight: 650;
+        margin: 0 0 8px;
+      }
+      h1 { font-size: 22px; }
+      h2 { font-size: 16px; }
+      .lede, .queue-empty, .facts, .description, .status {
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .queue-panel + .queue-panel { margin-top: 16px; }
+      .lede { margin: 0 0 24px; }
+      form {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 24px;
+      }
+      input[type="search"] {
+        flex: 1;
+        height: 44px;
+        padding: 0 14px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        font-size: 16px;
+        background: var(--card);
+      }
+      button {
+        height: 44px;
+        padding: 0 18px;
+        border: 0;
+        border-radius: 8px;
+        background: var(--accent);
+        color: var(--accent-ink);
+        font-size: 15px;
+        cursor: pointer;
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+      button.secondary {
+        height: 34px;
+        padding: 0 12px;
+        font-size: 13px;
+        background: var(--card);
+        color: var(--accent);
+        border: 1px solid var(--accent);
+      }
+      .status { margin: 0 0 16px; }
+      .status.error { color: #8a1f1f; }
+      .results, .queue-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .result {
+        display: grid;
+        grid-template-columns: 160px 1fr;
+        gap: 16px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 10px;
         overflow: hidden;
-        text-overflow: ellipsis; // This is where the magic happens
       }
-      ol {
-        list-style: 'none';
+      .result img {
+        width: 160px;
+        height: 90px;
+        object-fit: cover;
+        background: #ddd;
+        display: block;
+      }
+      .meta {
+        padding: 10px 14px 12px 0;
+        min-width: 0;
+      }
+      .meta h2 {
+        margin: 0 0 6px;
+        font-size: 16px;
+        line-height: 1.3;
+      }
+      .meta h2 a, .queue-item a {
+        color: inherit;
+        text-decoration: none;
+      }
+      .meta h2 a:hover, .queue-item a:hover { text-decoration: underline; }
+      .facts { margin: 0 0 6px; font-size: 13px; }
+      .description {
+        margin: 0 0 10px;
+        font-size: 13px;
+        line-height: 1.4;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      .queue-panel {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 16px;
+        position: sticky;
+        top: 16px;
+      }
+      .queue-empty { margin: 12px 0 0; }
+      .queue-item {
+        display: grid;
+        grid-template-columns: 64px 1fr;
+        gap: 10px;
+        align-items: center;
+      }
+      .queue-item img {
+        width: 64px;
+        height: 36px;
+        object-fit: cover;
+        background: #ddd;
+        border-radius: 4px;
+      }
+      .queue-item p {
+        margin: 4px 0 0;
+        font-size: 12px;
+        color: var(--muted);
+        text-transform: capitalize;
+      }
+      @media (max-width: 860px) {
+        .page { grid-template-columns: 1fr; }
+        .queue-panel { position: static; }
+      }
+      @media (max-width: 560px) {
+        .result { grid-template-columns: 1fr; }
+        .result img { width: 100%; height: 180px; }
+        .meta { padding: 12px 14px 14px; }
       }
     </style>
   </head>
   <body>
-    <div id="search-div"></div>
+    <div class="page">
+      <main>
+        <h1>YouTube Search</h1>
+        <p class="lede">Search the catalog, then add a video to the local processing queue.</p>
+        <form id="search-form">
+          <input id="query" type="search" name="q" placeholder="Artist or song" autocomplete="off" autofocus>
+          <button type="submit" id="submit">Search</button>
+        </form>
+        <p id="status" class="status" hidden></p>
+        <ul id="results" class="results"></ul>
+      </main>
+      <aside>
+        <div class="queue-panel">
+          <h2>Processing queue</h2>
+          <p id="queue-status" class="status" hidden></p>
+          <p id="queue-empty" class="queue-empty">Nothing queued.</p>
+          <ol id="queue" class="queue-list"></ol>
+        </div>
+        <div class="queue-panel">
+          <h2>Library</h2>
+          <p id="library-empty" class="queue-empty">No extracted tracks yet.</p>
+          <ol id="library" class="queue-list"></ol>
+        </div>
+      </aside>
+    </div>
+    <script>
+      const form = document.getElementById('search-form');
+      const query = document.getElementById('query');
+      const submit = document.getElementById('submit');
+      const statusEl = document.getElementById('status');
+      const resultsEl = document.getElementById('results');
+      const queueEl = document.getElementById('queue');
+      const queueEmpty = document.getElementById('queue-empty');
+      const queueStatus = document.getElementById('queue-status');
+      const libraryEl = document.getElementById('library');
+      const libraryEmpty = document.getElementById('library-empty');
+      const tracksById = {};
+      let queuedIds = {};
+      let libraryIds = {};
 
-    <script src="https://fb.me/react-15.0.0.js"></script>
-    <script src="https://fb.me/react-dom-15.0.0.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-core/5.8.34/browser.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.1.1/jquery.min.js"></script>
-    <script type="text/babel">
-      var Search = React.createClass({
-        getInitialState: function() {
-          return { tracks: [], isLoading: false, view: 'search', queue: [] };
-        },
-        onClick: function(event) {
-          this.setState({isLoading: true, view: 'search'});
-          event.preventDefault();
-          $.get('/api/search', {q: $('#query').val()}, this.success, 'json');
-        },
-        success: function(data) {
-          var results = [];
-          for(var i in data) {
-            results.push({fulltitle: data[i].fulltitle, thumbnail: data[i].thumbnail, id: data[i].id});
-          }
-          this.setState({ tracks: results, isLoading: false });
-        },
-        enqueue: function(event) {
-          $.get('/api/play/' + event.target.dataset.id + '?img=' + event.target.dataset.img + '&name=' + event.target.dataset.name, null, this.enqueueSuccess);
-        },
-        enqueueSuccess: function() {
-          this.setState({view: 'confirm'});
-        },
-        queue: function() {
-          $.get('/api/queue', null, this.queueSuccess, 'json');
-        },
-        queueSuccess: function(data) {
-          this.setState({view: 'queue', queue: data});
-        },
-        dequeue: function(event) {
-          $.get('/tracks/' + event.target.dataset.id + '/remove', null, this.dequeueSuccess);
-        },
-        dequeueSuccess: function(event) {
-          this.queue();
-        },
-        render: function() {
-          let resultsView;
-          let searchResults = [];
-          for(var i in this.state.tracks) {
-            searchResults.push(
-              <li key={i}><table><tbody>
-                <tr>
-                  <td>
-                    <div><img data-id={this.state.tracks[i].id} width='50' src={this.state.tracks[i].thumbnail}/></div>
-                  </td>
-                  <td>
-                    <div className="title"><span>{this.state.tracks[i].fulltitle}</span></div>
-                  </td>
-                  <td>
-                    <div><input data-id={this.state.tracks[i].id} 
-                  data-img={this.state.tracks[i].thumbnail}
-                  data-name={this.state.tracks[i].fulltitle}
-                  type="button" 
-                  value="Add to queue" 
-                  className="btn btn-primary"
-                  onClick={this.enqueue}/></div>
-                  </td>
-                </tr>
-              </tbody></table></li>
-            );
-          }
-          let centered=true;
-          let loadingGif;
-          if (this.state.isLoading) {
-            loadingGif = (
-              <img
-                src="/loading.svg"
-                responsive
-                className="loading centered"
-              />
-            );
-          }
-          if (this.state.view === 'search') {
-            resultsView = 
-              <div>
-                Search Results
-                {loadingGif}
-                <ul style={{listStyle: 'none', paddingInlineStart: 0}}>
-                  {searchResults}
-                </ul>
-              </div>;
-          } else if (this.state.view === 'confirm'){
-            resultsView = 
-              <div>Queued</div>;
-          } else {
-            let queueResults = [];
-            for(var i in this.state.queue) {
-              queueResults.push(
-                <li key={i}><table><tbody>
-                  <tr>
-                    <td>
-                      <div><img width='50' src={this.state.queue[i].img}/></div>
-                    </td>
-                    <td>
-                      <div><span>{this.state.queue[i].fulltitle}</span></div>
-                    </td>
-                    <td>
-                      <div><input data-id={this.state.queue[i].id} type="button" value="Remove" onClick={this.dequeue}/></div>
-                    </td>
-                  </tr>
-                </tbody></table></li>
-              );
-            }
-            resultsView = 
-              <div>
-                Search Results
-                {loadingGif}
-                <ul style={{listStyle: 'none', paddingInlineStart: 0}}>
-                  {queueResults}
-                </ul>
-              </div>;
-          }
+      function escapeHtml(value) {
+        return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
+          return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
+        });
+      }
 
+      function formatViews(count) {
+        if (count == null || count === '') return '';
+        var n = Number(count);
+        if (Number.isNaN(n)) return '';
+        if (n >= 1000000000) return (n / 1000000000).toFixed(1).replace(/\.0$/, '') + 'B views';
+        if (n >= 1000000) return (n / 1000000).toFixed(1).replace(/\.0$/, '') + 'M views';
+        if (n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, '') + 'K views';
+        return n + ' views';
+      }
+
+      function setStatus(el, message, isError) {
+        el.hidden = !message;
+        el.textContent = message || '';
+        el.classList.toggle('error', !!isError);
+      }
+
+      function parseJson(response) {
+        return response.json().then(function (body) {
+          if (!response.ok) {
+            throw new Error(body.error || ('Request failed (' + response.status + ')'));
+          }
+          return body;
+        });
+      }
+
+      function queueLabel(track) {
+        if (libraryIds[track.id]) return 'In library';
+        if (queuedIds[track.id] === 'working') return 'Processing';
+        if (queuedIds[track.id]) return 'Queued';
+        return 'Add to queue';
+      }
+
+      function renderResults(tracks) {
+        resultsEl.innerHTML = tracks.map(function (track) {
+          tracksById[track.id] = track;
+          var title = track.fulltitle || track.title || 'Untitled';
+          var url = track.url || (track.id ? ('https://www.youtube.com/watch?v=' + track.id) : '#');
+          var facts = [track.channel || track.uploader, track.duration_string, formatViews(track.view_count)]
+            .filter(Boolean)
+            .join(' · ');
+          var queued = !!queuedIds[track.id] || !!libraryIds[track.id];
           return (
-            <div>
-              <div>
-                <label for="query">Enter Search Term</label>
-                <form onSubmit={this.onClick}>
-                  <input id="query" type="text" className="form-control" style={{width: '50%'}}/>
-                </form>
-                <input type="button" className="btn btn-primary" value="Search" onClick={this.onClick}/>
-                <input type="button" className="btn" value="Queue" onClick={this.queue}/>
-              </div>
-              {resultsView}
-            </div>
-          )
+            '<li class="result">' +
+              '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">' +
+                '<img alt="" src="' + escapeHtml(track.thumbnail || '') + '">' +
+              '</a>' +
+              '<div class="meta">' +
+                '<h2><a href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(title) + '</a></h2>' +
+                (facts ? '<p class="facts">' + escapeHtml(facts) + '</p>' : '') +
+                (track.description ? '<p class="description">' + escapeHtml(track.description) + '</p>' : '') +
+                '<button type="button" class="secondary queue-btn" data-id="' + escapeHtml(track.id) + '"' +
+                  (queued ? ' disabled' : '') + '>' + queueLabel(track) + '</button>' +
+              '</div>' +
+            '</li>'
+          );
+        }).join('');
+      }
+
+      function renderQueue(snapshot) {
+        var queued = snapshot.queued || [];
+        var working = snapshot.working || [];
+        var items = working.concat(queued);
+        queuedIds = {};
+        items.forEach(function (track) {
+          queuedIds[track.id] = track.status;
+        });
+        queueEmpty.hidden = items.length > 0;
+        queueEl.innerHTML = items.map(function (track) {
+          var title = track.fulltitle || track.title || track.id;
+          var url = 'https://www.youtube.com/watch?v=' + track.id;
+          return (
+            '<li class="queue-item">' +
+              '<img alt="" src="' + escapeHtml(track.thumbnail || '') + '">' +
+              '<div>' +
+                '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(title) + '</a>' +
+                '<p>' + escapeHtml(track.status || 'queued') + '</p>' +
+              '</div>' +
+            '</li>'
+          );
+        }).join('');
+        document.querySelectorAll('.queue-btn').forEach(function (button) {
+          var id = button.getAttribute('data-id');
+          if (queuedIds[id] || libraryIds[id]) {
+            button.disabled = true;
+            button.textContent = queueLabel({ id: id });
+          }
+        });
+      }
+
+      function renderLibrary(tracks) {
+        libraryIds = {};
+        (tracks || []).forEach(function (track) {
+          libraryIds[track.youtube_id] = true;
+        });
+        libraryEmpty.hidden = tracks && tracks.length > 0;
+        libraryEl.innerHTML = (tracks || []).map(function (track) {
+          var title = track.title || track.youtube_id;
+          var facts = [track.artist, track.album].filter(Boolean).join(' · ');
+          var url = track.url || ('https://www.youtube.com/watch?v=' + track.youtube_id);
+          return (
+            '<li class="queue-item">' +
+              '<img alt="" src="' + escapeHtml(track.thumbnail || '') + '">' +
+              '<div>' +
+                '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(title) + '</a>' +
+                (facts ? '<p>' + escapeHtml(facts) + '</p>' : '') +
+              '</div>' +
+            '</li>'
+          );
+        }).join('');
+        document.querySelectorAll('.queue-btn').forEach(function (button) {
+          var id = button.getAttribute('data-id');
+          if (libraryIds[id]) {
+            button.disabled = true;
+            button.textContent = 'In library';
+          }
+        });
+      }
+
+      function loadQueue() {
+        return fetch('/api/queue')
+          .then(parseJson)
+          .then(renderQueue)
+          .catch(function (error) {
+            setStatus(queueStatus, error.message || 'Queue unavailable.', true);
+          });
+      }
+
+      function loadLibrary() {
+        return fetch('/api/tracks')
+          .then(parseJson)
+          .then(renderLibrary)
+          .catch(function () {});
+      }
+
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        var term = query.value.trim();
+        if (!term) {
+          setStatus(statusEl, 'Enter a search term.', true);
+          return;
         }
+
+        submit.disabled = true;
+        resultsEl.innerHTML = '';
+        setStatus(statusEl, 'Searching...');
+
+        fetch('/api/search?q=' + encodeURIComponent(term))
+          .then(parseJson)
+          .then(function (tracks) {
+            if (!Array.isArray(tracks) || tracks.length === 0) {
+              setStatus(statusEl, 'No matching videos.');
+              return;
+            }
+            setStatus(statusEl, tracks.length + ' result' + (tracks.length === 1 ? '' : 's'));
+            renderResults(tracks);
+          })
+          .catch(function (error) {
+            setStatus(statusEl, error.message || 'Search failed.', true);
+          })
+          .finally(function () {
+            submit.disabled = false;
+          });
       });
 
-      ReactDOM.render(
-        <Search />,
-        $('#search-div')[0]
-      );
+      resultsEl.addEventListener('click', function (event) {
+        var button = event.target.closest('.queue-btn');
+        if (!button) return;
+        var track = tracksById[button.getAttribute('data-id')];
+        if (!track) return;
+        button.disabled = true;
+        button.textContent = 'Queueing';
+        fetch('/api/queue', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(track)
+        })
+          .then(parseJson)
+          .then(function (body) {
+            renderQueue(body.queue);
+            button.textContent = body.duplicate ? 'Already queued' : 'Queued';
+          })
+          .catch(function (error) {
+            button.disabled = false;
+            button.textContent = 'Add to queue';
+            setStatus(statusEl, error.message || 'Could not queue video.', true);
+          });
+      });
+
+      loadQueue();
+      loadLibrary();
+      setInterval(function () {
+        loadQueue();
+        loadLibrary();
+      }, 3000);
     </script>
   </body>
 </html>

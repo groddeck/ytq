@@ -1,0 +1,7 @@
+#!/bin/bash
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+# shellcheck disable=SC1091
+source "$ROOT/bin/service-env.sh"
+cd "$ROOT"
+exec bundle exec ruby ytq.rb -o 0.0.0.0 -p "${YTQ_PORT:-5300}"

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.ytq.extract</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>YTQ_ROOT/bin/ytq-extract</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>YTQ_ROOT</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>HOME</key>
+    <string>YTQ_HOME</string>
+    <key>LANG</key>
+    <string>en_US.UTF-8</string>
+    <key>LC_ALL</key>
+    <string>en_US.UTF-8</string>
+    <key>PATH</key>
+    <string>YTQ_PATH</string>
+    <key>QUEUE</key>
+    <string>extract</string>
+    <key>TERM_CHILD</key>
+    <string>1</string>
+    <key>COUNT</key>
+    <string>1</string>
+  </dict>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>ThrottleInterval</key>
+  <integer>10</integer>
+  <key>StandardOutPath</key>
+  <string>YTQ_HOME/Library/Logs/ytq-extract.log</string>
+  <key>StandardErrorPath</key>
+  <string>YTQ_HOME/Library/Logs/ytq-extract.err.log</string>
+</dict>
+</plist>

@@ -3,3 +3,10 @@
 .ruby-version
 dump.rdb
 ytdl.arch
+media/
+db/*.sqlite3
+.env
+vendor/bundle
+.bundle
+bin/service-env.sh
+.env.bak*
